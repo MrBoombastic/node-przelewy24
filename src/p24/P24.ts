@@ -1,7 +1,8 @@
 import {isIP} from 'net';
-import Axios, {AxiosInstance} from 'axios';
+import Axios, {AxiosInstance, AxiosRequestConfig} from 'axios';
 import {P24Error} from '../errors';
 import {P24Options} from './P24Options';
+import {P24RequestOptions} from './P24RequestOptions';
 import {blockList} from './ips';
 import {ErrorResponse, SuccessResponse} from '../responses';
 import {BaseParameters} from './BaseParameters';
@@ -91,15 +92,27 @@ export class P24 {
     }
 
     /**
+     * Axios settings of one call. Without options the call waits as long as the connection lives,
+     * as it always did.
+     */
+    private requestConfig(requestOptions?: P24RequestOptions): AxiosRequestConfig | undefined {
+        if (!requestOptions) return undefined
+        const config: AxiosRequestConfig = {}
+        if (typeof requestOptions.timeout === 'number' && requestOptions.timeout > 0) config.timeout = requestOptions.timeout
+        if (requestOptions.signal) config.signal = requestOptions.signal
+        return config
+    }
+
+    /**
      * Test access to the service
      *
      * @returns {Promise<boolean>}
      * @throws {P24Error}
      * @memberof P24
      */
-    public async testAccess(): Promise<boolean> {
+    public async testAccess(requestOptions?: P24RequestOptions): Promise<boolean> {
         try {
-            const {data} = await this.client.get(EndpointTestAccess)
+            const {data} = await this.client.get(EndpointTestAccess, this.requestConfig(requestOptions))
             const res = <SuccessResponse<boolean>>data
             return res.data
         } catch (error: any) {
@@ -115,11 +128,12 @@ export class P24 {
      * Creates a transaction
      *
      * @param {Order} order - order to be created
+     * @param {P24RequestOptions} [requestOptions] - optional timeout / abort signal for this call
      * @returns {Promise<Transaction>}
      * @throws {P24Error}
      * @memberof P24
      */
-    public async createTransaction(order: Order): Promise<Transaction> {
+    public async createTransaction(order: Order, requestOptions?: P24RequestOptions): Promise<Transaction> {
         try {
             const hashData = {
                 sessionId: order.sessionId,
@@ -137,7 +151,7 @@ export class P24 {
                 sign,
             }
 
-            const {data} = await this.client.post(EndpointTransactionRegister, orderData)
+            const {data} = await this.client.post(EndpointTransactionRegister, orderData, this.requestConfig(requestOptions))
             const response = <SuccessResponse<OrderCreatedData>>data
             return {
                 token: response.data.token,
@@ -157,11 +171,12 @@ export class P24 {
      * Verify transaction
      *
      * @param {Verification} verification - verification request
+     * @param {P24RequestOptions} [requestOptions] - optional timeout / abort signal for this call
      * @returns {Promise<boolean>}
      * @throws {P24Error}
      * @memberof P24
      */
-    public async verifyTransaction(verification: Verification): Promise<boolean> {
+    public async verifyTransaction(verification: Verification, requestOptions?: P24RequestOptions): Promise<boolean> {
         try {
             const hashData = {
                 sessionId: verification.sessionId,
@@ -179,7 +194,7 @@ export class P24 {
                 sign
             }
 
-            const {data} = await this.client.put(EndpointTransactionVerify, verificationData)
+            const {data} = await this.client.put(EndpointTransactionVerify, verificationData, this.requestConfig(requestOptions))
             const result = <SuccessResponse<VerificationData>>data
             return result.data.status === 'success'
         } catch (error: any) {
@@ -196,13 +211,14 @@ export class P24 {
      * Get information about the transaction
      *
      * @param {sessionId} sessionId of transaction
+     * @param {P24RequestOptions} [requestOptions] - optional timeout / abort signal for this call
      * @returns {Promise<GetTransactionData>}
      * @throws {P24Error}
      * @memberof P24
      */
-    public async getTransaction(sessionId: string): Promise<GetTransactionData> {
+    public async getTransaction(sessionId: string, requestOptions?: P24RequestOptions): Promise<GetTransactionData> {
         try {
-            const {data} = await this.client.get(EndpointTransactionStatus + `/${sessionId}`)
+            const {data} = await this.client.get(EndpointTransactionStatus + `/${sessionId}`, this.requestConfig(requestOptions))
             const result = <SuccessResponse<GetTransactionData>>data
             return result.data
         } catch (error: any) {
@@ -251,12 +267,13 @@ export class P24 {
      * Handle refund
      *
      * @param {RefundRequest} refundRequest
+     * @param {P24RequestOptions} [requestOptions] - optional timeout / abort signal for this call
      * @returns {Promise<RefundResult[]>}
      * @memberof P24
      */
-    public async refund(refundRequest: RefundRequest): Promise<RefundResult[]> {
+    public async refund(refundRequest: RefundRequest, requestOptions?: P24RequestOptions): Promise<RefundResult[]> {
         try {
-            const {data} = await this.client.post(EndpointRefund, refundRequest)
+            const {data} = await this.client.post(EndpointRefund, refundRequest, this.requestConfig(requestOptions))
             const resp = <SuccessResponse<RefundResult[]>>data
             return resp.data
         } catch (error: any) {
@@ -276,12 +293,13 @@ export class P24 {
      * Charge card using order token
      *
      * @param {ChargeCardRequest} chargeCardRequest
+     * @param {P24RequestOptions} [requestOptions] - optional timeout / abort signal for this call
      * @returns {Promise<ChargeCardResult>}
      * @memberof P24
      */
-    public async chargeCard(chargeCardRequest: ChargeCardRequest): Promise<ChargeCardResult> {
+    public async chargeCard(chargeCardRequest: ChargeCardRequest, requestOptions?: P24RequestOptions): Promise<ChargeCardResult> {
         try {
-            const {data} = await this.client.post(EndpointCharge, chargeCardRequest)
+            const {data} = await this.client.post(EndpointCharge, chargeCardRequest, this.requestConfig(requestOptions))
             const resp = <SuccessResponse<ChargeCardResult>>data
             return resp.data
         } catch (error: any) {

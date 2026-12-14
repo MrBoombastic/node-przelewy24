@@ -5,3 +5,4 @@ dist
 src/testing.ts
 docs
 test/*
+.openidea

@@ -149,6 +149,15 @@ console.log(result) // returns a SuccessResponse<GetTransactionData>
 console.log(result.status === Status.SUCCESS)
 ```
 
+### Timeout and abort signal
+
+Every API method takes optional request options as its last argument. Without them a call has no timeout.
+
+```ts
+const result = await p24.getTransaction("sessionId", {timeout: 15000})
+// or: {signal: AbortSignal.timeout(15000)}
+```
+
 ### Charging card
 
 ```ts
